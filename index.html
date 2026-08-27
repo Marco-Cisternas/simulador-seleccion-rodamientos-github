@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador didáctico para preseleccionar rodamientos industriales según la magnitud y dirección de las cargas.">
+  <title>Simulador de selección de rodamientos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">MANTENIMIENTO INDUSTRIAL</p>
+        <h1>Selección de rodamientos</h1>
+        <p>Explore cómo la magnitud, dirección y combinación de las cargas condicionan la familia y la capacidad del rodamiento.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="run-button" type="button" aria-pressed="true">Pausar</button>
+        <button id="reset-button" type="button">Restablecer</button>
+      </div>
+    </header>
+
+    <section class="panel simulator-panel" aria-labelledby="simulator-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="simulator-title">Rodamiento y vectores de carga</h2>
+          <p>La vista frontal muestra la dirección radial; la vista lateral muestra la carga axial sobre el eje.</p>
+        </div>
+        <span id="selection-status" class="status-pill status-ok">Preselección coherente</span>
+      </div>
+
+      <div class="stage-toolbar">
+        <label for="family-select">Familia a evaluar</label>
+        <select id="family-select">
+          <option value="auto">Selección automática</option>
+          <option value="deepGroove">Rígido de bolas</option>
+          <option value="angular">Bolas de contacto angular</option>
+          <option value="cylindrical">Rodillos cilíndricos</option>
+          <option value="needle">Rodillos de agujas</option>
+          <option value="tapered">Rodillos cónicos</option>
+          <option value="spherical">Rodillos a rótula</option>
+          <option value="thrustBall">Axial de bolas</option>
+          <option value="thrustSpherical">Axial de rodillos a rótula</option>
+        </select>
+        <span id="load-case-pill" class="load-case-pill">Carga combinada</span>
+      </div>
+
+      <div class="simulation-wrap">
+        <svg id="bearing-svg" viewBox="0 0 1200 590" role="img" aria-labelledby="bearing-title bearing-desc">
+          <title id="bearing-title">Rodamiento sometido a cargas radiales y axiales</title>
+          <desc id="bearing-desc">Vista frontal animada del rodamiento con una flecha de carga radial orientable, vista lateral del eje con carga axial y triángulo de composición de fuerzas.</desc>
+          <defs>
+            <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#233241" flood-opacity=".16"></feDropShadow>
+            </filter>
+            <marker id="arrow-radial" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M0 0 L10 5 L0 10 Z"></path>
+            </marker>
+            <marker id="arrow-axial" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M0 0 L10 5 L0 10 Z"></path>
+            </marker>
+            <marker id="arrow-resultant" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M0 0 L10 5 L0 10 Z"></path>
+            </marker>
+          </defs>
+
+          <g class="view-label">
+            <text x="350" y="45">VISTA FRONTAL · CARGA RADIAL</text>
+            <text x="875" y="45">COMPOSICIÓN DE CARGAS</text>
+          </g>
+
+          <g class="front-bearing" filter="url(#shadow)">
+            <circle class="housing" cx="350" cy="310" r="170"></circle>
+            <circle class="outer-ring" cx="350" cy="310" r="135"></circle>
+            <circle class="raceway" cx="350" cy="310" r="105"></circle>
+            <circle id="load-zone" class="load-zone" cx="350" cy="310" r="106"></circle>
+            <g id="rolling-elements" aria-label="Elementos rodantes"></g>
+            <circle class="inner-ring" cx="350" cy="310" r="70"></circle>
+            <circle class="shaft-face" cx="350" cy="310" r="50"></circle>
+            <path class="shaft-key" d="M342 263 H358 V301 H342 Z"></path>
+          </g>
+
+          <g id="radial-load" class="radial-load">
+            <line id="radial-arrow" x1="350" y1="78" x2="350" y2="157" marker-end="url(#arrow-radial)"></line>
+            <circle id="radial-origin" cx="350" cy="78" r="6"></circle>
+            <text id="radial-label" x="350" y="66">Fr 18,0 kN · 0°</text>
+          </g>
+
+          <g class="compass" transform="translate(105 116)">
+            <circle r="44"></circle>
+            <line x1="0" y1="-34" x2="0" y2="34"></line>
+            <line x1="-34" y1="0" x2="34" y2="0"></line>
+            <text x="0" y="-51">0°</text>
+            <text x="51" y="5">90°</text>
+            <text x="0" y="61">180°</text>
+            <text x="-55" y="5">270°</text>
+            <line id="compass-needle" class="compass-needle" x1="0" y1="0" x2="0" y2="-31" marker-end="url(#arrow-radial)"></line>
+          </g>
+
+          <g class="family-caption">
+            <text id="family-live-label" x="350" y="516">RODAMIENTO RÍGIDO DE BOLAS</text>
+            <text id="series-live-label" class="secondary" x="350" y="541">Serie orientativa 62.. / 63..</text>
+          </g>
+
+          <g class="vector-diagram" transform="translate(840 92)">
+            <path class="axis" d="M-120 95 H120 M0 10 V180"></path>
+            <line id="vector-fr" class="vector-fr" x1="0" y1="95" x2="0" y2="166" marker-end="url(#arrow-radial)"></line>
+            <line id="vector-fa" class="vector-fa" x1="0" y1="95" x2="55" y2="95" marker-end="url(#arrow-axial)"></line>
+            <line id="vector-result" class="vector-result" x1="0" y1="95" x2="55" y2="166" marker-end="url(#arrow-resultant)"></line>
+            <path id="vector-guide" class="vector-guide" d="M0 166 H55 V95"></path>
+            <text id="vector-fr-label" class="vector-label radial-text" x="-12" y="167">Fr</text>
+            <text id="vector-fa-label" class="vector-label axial-text" x="58" y="84">Fa</text>
+            <text id="vector-result-label" class="vector-label result-text" x="66" y="152">F</text>
+            <text class="axis-note" x="0" y="202">α medido desde la dirección radial</text>
+          </g>
+
+          <g class="side-label"><text x="875" y="324">VISTA LATERAL · CARGA AXIAL</text></g>
+          <g class="side-bearing" filter="url(#shadow)">
+            <rect class="side-shaft" x="630" y="405" width="490" height="56" rx="28"></rect>
+            <path class="side-housing" d="M780 354 H970 V512 H780 Q750 512 750 482 V384 Q750 354 780 354 Z"></path>
+            <rect class="side-outer-ring" x="805" y="371" width="108" height="124" rx="13"></rect>
+            <rect class="side-inner-ring" x="823" y="399" width="72" height="68" rx="8"></rect>
+            <g id="side-elements"></g>
+          </g>
+          <g id="axial-load" class="axial-load">
+            <line id="axial-arrow" x1="1060" y1="391" x2="922" y2="391" marker-end="url(#arrow-axial)"></line>
+            <text id="axial-label" x="990" y="375">Fa 4,0 kN · hacia la izquierda</text>
+          </g>
+          <g class="rotation-indicator">
+            <path d="M675 473 A42 42 0 1 0 675 393" marker-end="url(#arrow-resultant)"></path>
+            <text id="speed-svg-label" x="675" y="532">1.450 rpm</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="legend" aria-label="Leyenda de fuerzas">
+        <span><i class="legend-line radial"></i>Carga radial Fr</span>
+        <span><i class="legend-line axial"></i>Carga axial Fa</span>
+        <span><i class="legend-line resultant"></i>Resultante F</span>
+        <span><i class="legend-zone"></i>Zona cargada</span>
+      </div>
+    </section>
+
+    <section class="workbench" aria-label="Parámetros y resultados">
+      <article class="panel control-panel">
+        <div class="panel-heading compact">
+          <div>
+            <h2>Condiciones de trabajo</h2>
+            <p>Modifique las cargas y las condiciones de servicio.</p>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <label class="control-group" for="radial-load-input">
+            <span>Carga radial Fr <strong id="radial-load-value">18,0 kN</strong></span>
+            <input id="radial-load-input" type="range" min="0" max="80" step="0.5" value="18">
+          </label>
+          <label class="control-group" for="radial-angle-input">
+            <span>Dirección radial <strong id="radial-angle-value">0°</strong></span>
+            <input id="radial-angle-input" type="range" min="0" max="359" step="1" value="0">
+          </label>
+          <label class="control-group" for="axial-load-input">
+            <span>Carga axial Fa <strong id="axial-load-value">4,0 kN</strong></span>
+            <input id="axial-load-input" type="range" min="0" max="50" step="0.5" value="4">
+          </label>
+          <div class="control-group">
+            <span>Sentido de la carga axial</span>
+            <div class="direction-buttons" role="group" aria-label="Sentido de la carga axial">
+              <button type="button" data-axial-direction="-1" aria-pressed="true">← Izquierda</button>
+              <button type="button" data-axial-direction="1" aria-pressed="false">Derecha →</button>
+            </div>
+          </div>
+          <label class="control-group" for="speed-input">
+            <span>Velocidad <strong id="speed-value">1.450 rpm</strong></span>
+            <input id="speed-input" type="range" min="50" max="6000" step="50" value="1450">
+          </label>
+          <label class="control-group" for="life-input">
+            <span>Vida requerida <strong id="life-value">20.000 h</strong></span>
+            <input id="life-input" type="range" min="1000" max="100000" step="1000" value="20000">
+          </label>
+          <label class="control-group" for="bore-input">
+            <span>Diámetro del eje <strong id="bore-value">40 mm</strong></span>
+            <input id="bore-input" type="range" min="10" max="120" step="5" value="40">
+          </label>
+          <label class="control-group" for="misalignment-input">
+            <span>Desalineación prevista <strong id="misalignment-value">0,1°</strong></span>
+            <input id="misalignment-input" type="range" min="0" max="2" step="0.1" value="0.1">
+          </label>
+          <label class="select-group" for="service-select">
+            <span>Naturaleza de la carga</span>
+            <select id="service-select">
+              <option value="uniform">Uniforme</option>
+              <option value="moderate">Impactos moderados</option>
+              <option value="severe">Impactos severos</option>
+            </select>
+          </label>
+          <label class="select-group" for="space-select">
+            <span>Espacio radial disponible</span>
+            <select id="space-select">
+              <option value="normal">Normal</option>
+              <option value="limited">Muy limitado</option>
+            </select>
+          </label>
+        </div>
+      </article>
+
+      <article class="panel results-panel" aria-live="polite">
+        <div class="panel-heading compact">
+          <div>
+            <h2>Preselección calculada</h2>
+            <p id="result-context">Para 1.450 rpm y 20.000 horas de vida nominal básica.</p>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span>Fuerza resultante</span>
+            <strong id="resultant-value">18,4 kN</strong>
+            <small id="resultant-angle">α = 12,5°</small>
+          </div>
+          <div class="metric-card">
+            <span>Carga dinámica P</span>
+            <strong id="dynamic-load-value">16,5 kN</strong>
+            <small id="factor-value">X = 0,56 · Y = 1,60</small>
+          </div>
+          <div class="metric-card">
+            <span>Capacidad dinámica C</span>
+            <strong id="dynamic-rating-value">69,4 kN</strong>
+            <small id="exponent-value">p = 3 · bolas</small>
+          </div>
+          <div class="metric-card">
+            <span>Capacidad estática C₀</span>
+            <strong id="static-rating-value">27,0 kN</strong>
+            <small id="static-factor-value">s₀ = 1,5</small>
+          </div>
+        </div>
+
+        <div id="recommendation" class="recommendation">
+          <div class="recommendation-icon" aria-hidden="true">✓</div>
+          <div>
+            <span>Familia sugerida</span>
+            <h3 id="recommendation-title">Rodamiento rígido de bolas</h3>
+            <p id="recommendation-reason">Adecuado para carga radial dominante, componente axial moderada y velocidad media.</p>
+          </div>
+        </div>
+
+        <dl class="selection-details">
+          <div><dt>Serie orientativa</dt><dd id="series-value">62.. / 63..</dd></div>
+          <div><dt>Diámetro interior</dt><dd id="bore-result">40 mm</dd></div>
+          <div><dt>Relación Fa/Fr</dt><dd id="ratio-value">0,22</dd></div>
+          <div><dt>Criterio dominante</dt><dd id="criterion-value">Vida dinámica</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <section class="panel comparison-panel" aria-labelledby="comparison-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="comparison-title">Comparación de familias</h2>
+          <p>La primera fila corresponde a la familia sugerida para la condición actual.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Familia</th>
+              <th>Carga radial</th>
+              <th>Carga axial</th>
+              <th>Velocidad</th>
+              <th>Desalineación</th>
+              <th>Evaluación actual</th>
+            </tr>
+          </thead>
+          <tbody id="family-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel method-panel" aria-labelledby="method-title">
+      <div>
+        <h2 id="method-title">Criterio de cálculo</h2>
+        <p><strong>Resultante:</strong> F = √(Fr² + Fa²) · <strong>Carga equivalente:</strong> P = Kₛ·(X·Fr + Y·Fa)</p>
+        <p><strong>Vida básica:</strong> L₁₀ = (C/P)<sup>p</sup> · L₁₀h = 10⁶·L₁₀/(60·n)</p>
+      </div>
+      <p class="method-note">Los factores X, Y, e, X₀, Y₀ y el factor de servicio Kₛ son aproximaciones didácticas. La selección definitiva exige consultar la tabla específica del rodamiento, montaje, lubricación, temperatura, contaminación, velocidad límite y ajustes.</p>
+    </section>
+
+    <footer>
+      Simulador educativo · Los resultados corresponden a una preselección y no sustituyen la verificación del fabricante.
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
